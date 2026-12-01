@@ -26,6 +26,8 @@ description: "하네스가 설치된 앱 레포(.harness/config.json이 있는 �
 2. main push로 도는 배포 워크플로를 `gh run watch`로 지켜보고 상태 확인 결과를 알린다. 실패하면 워크플로가 연 원인 후보 이슈를 알려 주고, 되돌릴지는 사람이 정한다(자동 롤백 없음).
 3. 칸반이 있으면 "완료". phase를 `retro`로 바꾸고 h-retro로 넘긴다.
 
+- PR의 CI나 배포 실행이 `action_required`로 job 없이 붙잡히면(공개 레포에서 GitHub이 "This workflow file may be malicious"로 판단) 성공으로도 실패로도 보지 않는다. 실행 주소(`gh run view <번호> --json url`)와 경고 문구를 사람에게 알리고 멈춘다. 승인은 쓰기 권한자가 웹에서만 하고, 하네스는 승인·`gh run rerun`·워크플로 수정으로 우회하지 않는다. 원인 후보로 시크릿을 한꺼번에 넘기는 식이 있는지 먼저 본다(D139, D140).
+
 ## 변명 반박표
 
 | 핑계 | 반박 |
