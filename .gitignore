@@ -1,0 +1,8 @@
+
+# 하네스 실행 기록 (D92)
+.harness/state.json
+.harness/test-changes.md
+.harness/logs/
+.env
+.serena/
+.playwright-cli/

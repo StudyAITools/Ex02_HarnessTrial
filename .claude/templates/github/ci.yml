@@ -1,0 +1,58 @@
+# 앱 레포 CI 견본 → .github/workflows/ci.yml 로 복사한다.
+# 기능 브랜치 push와 PR마다 .harness/commands.md의 "테스트" 명령을 돌린다(D47: 모든 검증은 이 파일의 명령을 쓴다).
+# 언어 준비 단계는 /infra 기획에서 고른 언어로 채운다(아래 "언어 준비" 주석).
+# 외부 Action은 커밋 SHA로 고정한다(버전 태그는 주석으로 남김).
+name: ci
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 언어 준비: /infra에서 정한 언어에 맞게 하나를 켠다. 예) Python
+      # - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      #   with:
+      #     python-version: "3.12"
+
+      - name: commands.md의 시험 명령 실행
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          from pathlib import Path
+          path = Path(".harness/commands.md")
+          if not path.exists():
+              sys.exit("::error::.harness/commands.md가 없다. /infra 끝에 만든다(D47).")
+          commands, inside, block = [], False, False
+          for line in path.read_text(encoding="utf-8").splitlines():
+              if line.startswith("#"):
+                  inside = re.search(r"테스트|test", line, re.I) is not None
+                  continue
+              if not inside:
+                  continue
+              if line.strip().startswith("```"):
+                  block = not block
+                  continue
+              if block and line.strip():
+                  commands.append(line.strip())
+              else:
+                  commands += [c.strip() for c in re.findall(r"`([^`]+)`", line) if c.strip()]
+          if not commands:
+              sys.exit("::error::commands.md에 시험 명령이 없다.")
+          for command in commands:
+              print(f"::group::{command}")
+              code = subprocess.run(command, shell=True).returncode
+              print("::endgroup::")
+              if code != 0:
+                  sys.exit(f"::error::시험 실패: {command}")
+          EOF

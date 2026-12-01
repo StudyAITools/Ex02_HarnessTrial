@@ -1,0 +1,158 @@
+# 앱 레포 운영 배포 견본 → .github/workflows/deploy.yml 로 복사한다(3-5, D25, D121).
+# main에 push될 때(= 운영 배포 승인 뒤 병합) 시험 → 시크릿 확인 → 배포 → 상태 확인 순서로 돈다.
+# 배포 단계는 플랫폼별로 주석으로 넣어 두었다. /infra 기획에서 정한 플랫폼 하나만 주석을 풀고,
+# "배포 플랫폼 미선택" 단계를 지운다. 필요한 Secrets 이름은 각 블록 위에 적었다.
+# Secrets 넣는 법(3-2 환경 변수 안내): 레포 Settings → Secrets and variables → Actions → New repository secret,
+#   또는 `gh secret set <이름> -R StudyAITools/<레포>` 실행 뒤 값을 붙여 넣는다(명령줄에 값을 쓰지 않음).
+# 외부 Action은 커밋 SHA로 고정한다.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write  # 배포 직후 상태 확인이 실패하면 원인 후보 이슈를 연다
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # 언어 준비 단계는 ci.yml과 같게 채운다.
+      - name: commands.md의 시험 명령 실행
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          from pathlib import Path
+          commands, inside, block = [], False, False
+          for line in Path(".harness/commands.md").read_text(encoding="utf-8").splitlines():
+              if line.startswith("#"):
+                  inside = re.search(r"테스트|test", line, re.I) is not None
+                  continue
+              if not inside:
+                  continue
+              if line.strip().startswith("```"):
+                  block = not block
+                  continue
+              if block and line.strip():
+                  commands.append(line.strip())
+              else:
+                  commands += [c.strip() for c in re.findall(r"`([^`]+)`", line) if c.strip()]
+          for command in commands:
+              if subprocess.run(command, shell=True).returncode != 0:
+                  sys.exit(f"::error::시험 실패: {command}")
+          EOF
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 운영 시크릿 확인 (.env.example의 이름이 모두 있는지)
+        shell: bash
+        env:
+          # Actions에는 시크릿 이름만 꺼내는 식이 없어 이 단계에만 전체를 넘기고, 스크립트는 키 이름만 본다.
+          # 값은 출력하지 않는다(로그에서도 자동 가림). M9 보안 감사 항목.
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, sys
+          from pathlib import Path
+          present = set(json.loads(os.environ.pop("SECRETS_JSON", "") or "{}"))
+          example = Path(".env.example")
+          names = []
+          if example.exists():
+              for line in example.read_text(encoding="utf-8").splitlines():
+                  m = re.match(r"\s*([A-Z][A-Z0-9_]*)\s*=", line)
+                  if m:
+                      names.append(m.group(1))
+          missing = [n for n in names if n not in present]
+          if missing:
+              print("::error::운영 시크릿이 없다: " + ", ".join(missing))
+              print("GitHub Secrets에 넣어 주세요: 레포 Settings → Secrets and variables → Actions → New repository secret")
+              print("또는: gh secret set <이름> -R StudyAITools/<레포>  (값은 프롬프트에 붙여 넣기)")
+              sys.exit(1)
+          print(f"시크릿 확인: {len(names)}개 모두 있음")
+          EOF
+
+      - name: 배포 플랫폼 미선택
+        run: |
+          echo "::error::배포 플랫폼이 아직 선택되지 않았다. /infra 기획에서 정한 플랫폼 블록의 주석을 풀고 이 단계를 지운다."
+          exit 1
+
+      # ── Render ── 필요한 Secrets: RENDER_DEPLOY_HOOK_URL
+      # - name: Render 배포 훅 호출
+      #   env:
+      #     RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      #   run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+      # ── AWS (ECR + EC2) ── 필요한 Secrets: AWS_ROLE_ARN, AWS_REGION, ECR_REPOSITORY, EC2_HOST, EC2_USER, EC2_SSH_KEY
+      #    (permissions에 id-token: write를 더한다: OIDC로 키 없이 로그인)
+      # - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+      #   with:
+      #     role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+      #     aws-region: ${{ secrets.AWS_REGION }}
+      # - id: ecr
+      #   uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      # - name: 이미지 빌드·push
+      #   env:
+      #     IMAGE: ${{ steps.ecr.outputs.registry }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
+      #   run: docker build -t "$IMAGE" . && docker push "$IMAGE"
+      # - name: EC2에서 새 이미지로 다시 띄우기
+      #   env:
+      #     EC2_HOST: ${{ secrets.EC2_HOST }}
+      #     EC2_USER: ${{ secrets.EC2_USER }}
+      #     EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+      #     IMAGE: ${{ steps.ecr.outputs.registry }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
+      #   run: |
+      #     install -m 600 /dev/null key && printf '%s\n' "$EC2_SSH_KEY" > key
+      #     ssh -i key -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_HOST" "docker pull $IMAGE && docker compose up -d"
+      #     rm -f key
+
+      # ── Vercel ── 필요한 Secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+      # - name: Vercel 운영 배포
+      #   env:
+      #     VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      #     VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      #     VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      #   run: npx --yes vercel@<버전 고정> deploy --prod --token "$VERCEL_TOKEN"
+
+      - name: 상태 확인 (배포 직후 한 번)
+        id: health
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: |
+          if [ -z "$HEALTH_URL" ]; then echo "::error::레포 변수 HEALTH_URL이 없다(.harness/deploy.md의 상태 확인 주소)"; exit 1; fi
+          for i in 1 2 3 4 5; do
+            if curl --fail --silent --max-time 10 "$HEALTH_URL" > /dev/null; then echo "상태 확인 통과"; exit 0; fi
+            sleep 15
+          done
+          exit 1
+
+      - name: 상태 확인 실패 이슈 (자동 롤백 없음, D27)
+        if: failure() && steps.health.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "운영 배포 뒤 상태 확인 실패: ${GITHUB_SHA::7}" --body "$(cat <<'EOF'
+          배포 직후 상태 확인 API가 응답하지 않았다. 자동 롤백은 하지 않는다. 되돌릴지는 사람이 정한다.
+
+          원인 후보:
+          - 운영 로그의 오류
+          - 시크릿·환경 변수 누락
+          - DB 마이그레이션 실패
+          - 메모리 부족
+          - 도메인·SSL·CORS 설정
+          EOF
+          )"

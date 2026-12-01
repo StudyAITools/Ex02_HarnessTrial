@@ -1,0 +1,26 @@
+{
+  "_comment": "MCP 목록 견본(D133). 앱 레포는 3-0에서 고른 서버만 이 형식 그대로 .mcp.json의 mcpServers에 옮긴다. 이 _comment 줄은 옮기지 않는다. 쓰는 법·단계표·레포 밖에 생기는 것·지우는 법은 .claude/templates/MCP.md. 버전은 고정하고, 올릴 때는 4-7 점검을 다시 한다.",
+  "mcpServers": {
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "serena": {
+      "type": "stdio",
+      "command": "serena",
+      "args": ["start-mcp-server", "--context", ".claude/templates/serena-context.yml", "--project-from-cwd",
+               "--enable-web-dashboard", "False", "--open-web-dashboard", "False", "--agent-interface", "tools"],
+      "env": { "MISE_UV_VERSION": "0.13.10", "SERENA_USAGE_REPORTING": "false" }
+    },
+    "dbhub": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@bytebase/dbhub@2.1.0", "--transport", "stdio", "--config", ".harness/dbhub.toml"],
+      "env": { "npm_config_ignore_scripts": "true" }
+    }
+  }
+}

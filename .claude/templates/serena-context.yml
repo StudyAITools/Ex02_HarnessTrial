@@ -1,0 +1,18 @@
+# 하네스용 Serena 컨텍스트: 읽기 전용 코드 탐색만 (M6, D134)
+# Serena는 GPL이라 설치만 하고 코드는 복사하지 않는다. 이 파일은 Serena 설정 형식에 맞춰 새로 쓴 것이다.
+# 내장 claude-code 컨텍스트는 편집을 Serena 도구로 하라고 안내한다. 그러면 하네스 훅(gate_write, check_filelist)이
+# 보지 못하는 경로로 파일이 바뀌므로, 탐색 도구만 고정해 켠다. 편집은 Claude Code의 Edit·Write로 한다.
+description: Harness read-only context (symbol search and references only; edits are done by the client's own tools)
+prompt: |
+  Use Serena only to explore code: symbol overview, definitions, references, implementations, diagnostics.
+  Do not edit files through Serena. Make every change with the client's own Edit/Write tools so that
+  the project's hooks can check it.
+fixed_tools:
+  - get_symbols_overview
+  - find_symbol
+  - find_referencing_symbols
+  - find_implementations
+  - find_declaration
+  - get_diagnostics_for_file
+single_project: true
+structured_tool_output: false
