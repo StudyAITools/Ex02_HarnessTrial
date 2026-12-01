@@ -59,28 +59,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: 운영 시크릿 확인 (.env.example의 이름이 모두 있는지)
+      - name: 운영 시크릿 확인
         shell: bash
         env:
-          # Actions에는 시크릿 이름만 꺼내는 식이 없어 이 단계에만 전체를 넘기고, 스크립트는 키 이름만 본다.
-          # 값은 출력하지 않는다(로그에서도 자동 가림). M9 보안 감사 항목.
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          # 시크릿 전체를 한꺼번에 넘기지 않는다. 쓰는 시크릿만 이름별로 하나씩 적는다(D139).
+          # GitHub은 시크릿 전체를 꺼내는 워크플로를 악성으로 보고 공개 레포에서 실행 전에 붙잡는다.
+          # 3-2 환경 변수 표에서 "운영 값 위치"가 GitHub Secrets인 이름을 아래처럼 적고, REQUIRED_SECRETS에도 같은 이름을 적는다.
+          #   DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # 배포 플랫폼을 고르기 전에는 비워 둔다(이 단계는 아무것도 하지 않는다).
+          REQUIRED_SECRETS: ""
         run: |
           python3 - <<'EOF'
-          import json, os, re, sys
-          from pathlib import Path
-          present = set(json.loads(os.environ.pop("SECRETS_JSON", "") or "{}"))
-          example = Path(".env.example")
-          names = []
-          if example.exists():
-              for line in example.read_text(encoding="utf-8").splitlines():
-                  m = re.match(r"\s*([A-Z][A-Z0-9_]*)\s*=", line)
-                  if m:
-                      names.append(m.group(1))
-          missing = [n for n in names if n not in present]
+          import os, sys
+          names = os.environ.get("REQUIRED_SECRETS", "").split()
+          if not names:
+              print("확인할 운영 시크릿 없음(배포 플랫폼 미선택)")
+              sys.exit(0)
+          missing = [n for n in names if not os.environ.get(n)]  # 값은 비어 있는지만 보고 출력하지 않는다
           if missing:
               print("::error::운영 시크릿이 없다: " + ", ".join(missing))
-              print("GitHub Secrets에 넣어 주세요: 레포 Settings → Secrets and variables → Actions → New repository secret")
+              print("이 단계 env에 그 이름의 시크릿 줄이 있는지 확인하고, 없으면 GitHub Secrets에 넣어 주세요:")
+              print("레포 Settings → Secrets and variables → Actions → New repository secret")
               print("또는: gh secret set <이름> -R StudyAITools/<레포>  (값은 프롬프트에 붙여 넣기)")
               sys.exit(1)
           print(f"시크릿 확인: {len(names)}개 모두 있음")
