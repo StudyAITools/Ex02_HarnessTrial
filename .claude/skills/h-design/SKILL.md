@@ -16,6 +16,7 @@ description: "하네스가 설치된 앱 레포(.harness/config.json이 있는 �
 1. 템플릿을 복사해 채운다: `.claude/templates/DESIGN-<level>.md` → `specs/<이름>/DESIGN.md`, `TODO.md` → `specs/<이름>/TODO.md`.
 2. 범위별 필수 항목(3-2)을 채운다. PLAN.md의 인수 조건이 그대로 시험 명세가 된다.
    - /feature: 영향 범위는 Serena(설정돼 있으면)나 검색으로 기존 코드와 그 기존 시험을 찾는다. DB 변경이 있으면 DBHub로 실제 스키마를 본다(켜져 있을 때).
+   - /infra에서 DB를 쓰기로 정했으면 DBHub를 따로 묻지 않고 넣는다(D143): `## 만들 파일`에 `.mcp.json`(dbhub 항목, `mcp-servers.json`에서), `.harness/dbhub.toml`(`templates/dbhub.toml`: lazy·읽기 전용·행 수 제한), 로컬 compose DB의 읽기 전용 계정 초기화(`templates/db-readonly-init.sh`). 환경 변수 표에 `DBHUB_RO_PASSWORD`·`DBHUB_DSN`을 "로컬 `.env`만, 운영 없음"으로 적는다. 운영 DB 주소는 넣지 않는다.
    - `## 만들 파일`은 한 줄에 경로 하나. 목록 밖 파일은 나중에 훅이 알린다.
    - TODO는 세로 조각(한 항목이 DB·API·화면·시험을 끝까지), 항목마다 선행 작업·AFK/HITL·라벨.
 3. 환경 변수 표를 채우고 `.env.example`(이름만)을 만든다. 값마다 사람이 할 일을 단계별로 안내한다(3-2, D95): 로컬 `.env`에 넣기 / GitHub Secrets에 넣기(Settings → Secrets and variables → Actions, 또는 `gh secret set <이름> -R StudyAITools/<레포>`). 값 자체는 묻지 않는다.

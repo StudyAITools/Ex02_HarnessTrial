@@ -19,9 +19,9 @@ DEFAULT_MCP_BY_PHASE = {
     "plan": [],
     "design": ["serena", "dbhub", "context7"],
     "design_approved": ["serena", "context7"],
-    "implement": ["context7", "serena"],
+    "implement": ["context7", "serena", "dbhub"],  # D144: 마이그레이션 뒤 스키마 확인(읽기 전용)
     "verify": ["dbhub", "playwright"],
-    "local_deployed": ["playwright"],
+    "local_deployed": ["playwright", "dbhub"],  # D144: 로컬 배포 뒤 데이터 확인
     "pr_open": [],
     "review": ["dbhub", "playwright"],
     "merged": [],

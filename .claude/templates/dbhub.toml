@@ -1,12 +1,16 @@
-# DBHub 설정 견본(D133). 앱 레포에서 .harness/dbhub.toml로 복사해 쓴다(커밋해도 된다: 비밀값 없음).
-# 접속 문자열은 파일에 쓰지 않는다. Claude Code를 켜기 전에 셸에서 DBHUB_DSN을 내보낸다(로컬 DB만).
-#   예: export DBHUB_DSN='postgres://<사용자>:<비밀번호>@127.0.0.1:5432/<DB>?sslmode=disable'
+# DBHub 설정 견본(D133, D143). DB를 쓰는 앱은 .harness/dbhub.toml로 복사해 처음부터 켠다(커밋해도 된다: 비밀값 없음).
+# 접속 문자열은 이 파일에 쓰지 않는다. 앱 레포의 .env(커밋 안 됨)에 로컬 개발 DB의 읽기 전용 계정으로 적는다.
+#   DBHUB_DSN=postgres://dbhub_ro:<비밀번호>@127.0.0.1:<포트>/<DB>?sslmode=disable
+#   (DBHub는 --config로 켜면 프로젝트 폴더의 .env를 먼저 읽는다. 읽기 전용 계정은 templates/db-readonly-init.sh)
+# 운영 DB 주소는 절대 넣지 않는다.
+# lazy = true: DB가 아직 없어도 서버가 켜지고 도구가 등록된다. 접속은 첫 쿼리 때 하고, 실패하면 다음 쿼리 때 다시 한다.
 # 읽기 전용과 행 수 제한은 이 파일의 [[tools]]에서만 걸린다. --dsn만 주면 쓰기 쿼리도 실행된다.
-# 읽기 전용은 DBHub의 안전장치일 뿐 권한 경계가 아니다. 가능하면 읽기 권한만 있는 DB 사용자로 접속한다.
+# 읽기 전용은 DBHub의 안전장치일 뿐 권한 경계가 아니라서, DB 쪽에서도 읽기 전용 계정으로 접속한다(2겹).
 
 [[sources]]
 id = "local"
 dsn = "${DBHUB_DSN}"
+lazy = true
 connection_timeout = 10
 query_timeout = 10
 
