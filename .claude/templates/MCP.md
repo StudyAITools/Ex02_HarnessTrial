@@ -4,7 +4,7 @@ MCP 정의는 `.claude/templates/mcp-servers.json`에 모아 두었다(D133). �
 
 ## 켜는 법
 
-1. Context7·Serena는 기본으로 켠다. 그 밖의 서버는 프로젝트 종류에 맞게 고르고(3-0 표), 새로 켜는 서버는 4-7 점검과 사람 승인을 거친다.
+1. Context7·Serena는 항상 켠다: /harness-copy가 이 둘만 든 기본 `.mcp.json`을 넣는다(이미 있으면 덮어쓰지 않음, D147). 그 밖의 서버는 프로젝트 종류에 맞게 고르고(3-0 표), 새로 켜는 서버는 4-7 점검과 사람 승인을 거친다.
 2. **DBHub는 따로 묻지 않는다(D143).** 기획에서 DB를 쓰기로 정하면 설계 `## 만들 파일`에 넣고, 구현 때 자동으로 켠다: `.mcp.json`에 dbhub 항목, `.harness/dbhub.toml`(lazy·읽기 전용·행 수 제한), 로컬 compose DB에 읽기 전용 계정을 만드는 초기화(`templates/db-readonly-init.sh`), `.env`(커밋 안 됨)에 그 계정의 `DBHUB_DSN`. 운영 DB 주소는 절대 넣지 않는다.
 3. 고른 서버의 항목을 `mcp-servers.json`에서 `.mcp.json`의 `mcpServers`로 그대로 옮기고 `.harness/config.json`의 `mcp_enabled`에 이름을 적는다.
 4. Claude Code를 다시 켜고 `/mcp`(또는 `claude mcp list`)로 연결을 확인한다. 처음 켤 때 프로젝트 MCP 승인 창이 뜬다.

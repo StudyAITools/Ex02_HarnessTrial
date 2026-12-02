@@ -1,6 +1,7 @@
 {
   "_comment": "앱 레포의 .harness/config.json 견본. 이 파일이 있는 레포에서만 하네스(h-router, 훅)가 동작한다. 값을 지우면 하네스 기본값을 쓴다(docs/harness-build.md 4-5).",
   "project_type": null,
+  "stack": null,
   "question_limits": { "infra": 12, "tweak": 2 },
   "check_tools": null,
   "deploy_profile": null,

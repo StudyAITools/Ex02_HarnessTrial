@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "serena": {
+      "type": "stdio",
+      "command": "serena",
+      "args": [
+        "start-mcp-server",
+        "--context",
+        ".claude/templates/serena-context.yml",
+        "--project-from-cwd",
+        "--enable-web-dashboard",
+        "False",
+        "--open-web-dashboard",
+        "False",
+        "--agent-interface",
+        "tools"
+      ],
+      "env": {
+        "MISE_UV_VERSION": "0.13.10",
+        "SERENA_USAGE_REPORTING": "false"
+      }
+    }
+  }
+}

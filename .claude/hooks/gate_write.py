@@ -34,7 +34,7 @@ MODEL_TRANSITIONS = {
     ("review", "implement"), ("merged", "retro"), ("retro", "idle"),
 }
 NEW_STATE_PHASES = {"idle", "plan"}
-ALLOWED_PRE_APPROVAL = ("specs/", ".harness/")  # + 루트의 INTENT.md
+ALLOWED_PRE_APPROVAL = ("specs/", ".harness/", ".claude/rules/")  # + 루트의 INTENT.md. rules는 3-0 언어 규칙(D146)
 
 # ---------- Bash 명령 해석 (공용) ----------
 
