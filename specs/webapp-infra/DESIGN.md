@@ -24,6 +24,8 @@ flowchart LR
 | --- | --- | --- |
 | Spring Boot | `management.endpoints.web.exposure.include=health` | 웹으로 공개되는 Actuator는 health 하나 |
 | Spring Boot | `management.endpoint.health.show-details=never`, `show-components=never` | 응답이 `{"status":"UP"}`처럼 상태만. components·details 없음 |
+| Spring Boot | `management.endpoint.health.probes.enabled=false` (구현 때 추가) | probe 그룹이 켜져 있으면 응답에 `"groups":["liveness","readiness"]`가 붙는다(B1이 잡음). 쿠버네티스를 쓰지 않으므로 끈다 |
+| Spring Boot | `spring.datasource.hikari.connection-timeout=5000` (구현 때 추가) | DB가 멈췄을 때 health가 기본 30초를 기다리지 않고 DOWN을 돌려준다(B3·S6) |
 | Spring Boot | DataSource health(기본 켜짐)를 그대로 둔다 | DB 접속 실패 시 전체 상태가 `DOWN`, HTTP 503(기본 매핑) |
 | Nginx | `location = /api/actuator/health { proxy_pass http://backend:8080/actuator/health; }` | 정확히 이 주소만 백엔드로 보낸다 |
 | Nginx | `location ^~ /api/ { return 404; }` | 그 밖의 `/api/*`(다른 Actuator, `/api/actuator/health/db` 같은 하위 경로 포함)는 404. 기능 API는 이후 /feature에서 이 블록을 고쳐 연다 |
@@ -50,7 +52,7 @@ flowchart LR
 - 초기화 스크립트는 DB 볼륨을 처음 만들 때 한 번만 돈다. 계정을 바꾸려면 `docker compose down -v` 뒤 다시 띄운다. 이 명령은 로컬 DB 데이터를 모두 지운다는 경고와 함께 README에 적는다.
 - 시험도 같은 스크립트로 계정을 만든다. 시험용 Postgres 컨테이너(Testcontainers)에 `docker/db-init/`을 `/docker-entrypoint-initdb.d`로 연결하고, 시험 전용 비밀번호를 환경 변수로 준다. 앱은 `@DynamicPropertySource`로 **`app` 계정**으로 접속한다(`@ServiceConnection`은 컨테이너의 슈퍼유저로 붙으므로 쓰지 않는다). 그래서 계정·소유권 결함을 시험 B1·B4가 잡는다.
 - 시험 비밀번호는 코드에 상수로 쓰지 않는다(common/security.md). 시험이 시작할 때 `UUID.randomUUID()`로 만들어, 같은 값을 컨테이너 환경 변수(`POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `DBHUB_RO_PASSWORD`)와 `spring.datasource.password`에 넘긴다.
-- 초기화 스크립트 연결은 DooD라서 경로를 호스트 Docker가 해석한다. 그래서 시험 코드는 상대 경로가 아니라 절대 경로(`Path.of("../docker/db-init").toAbsolutePath()`)를 넘긴다. `scripts/backend.sh`가 레포를 호스트와 같은 경로(`-v $PWD:$PWD`)로 연결하므로 그 절대 경로가 호스트에서도 같다.
+- (구현 때 바꿈) 초기화 스크립트는 bind 마운트가 아니라 `withCopyFileToContainer`로 컨테이너에 **복사**한다(모드 0755). 복사는 Docker API(tar)로 전달되어 호스트 경로 해석이 필요 없으므로 DooD 경로 문제가 없다. `scripts/backend.sh`의 같은 경로 연결(`-v $PWD:$PWD`)은 이후 bind를 쓰는 시험을 위해 남겨 둔다.
 
 ### 4. Docker 안에서 빌드·시험 (호스트 JDK·Node 없음)
 
@@ -240,7 +242,7 @@ README.md
 - [ ] B1 `HealthEndpointTest`(백엔드, Testcontainers Postgres + `docker/db-init/` 초기화, **`app` 계정으로 접속**): 마이그레이션 0개로 앱이 뜨고 `GET /actuator/health` → 200, 본문이 정확히 `{"status":"UP"}`이다(`components`·`details` 키 없음).
 - [ ] B2 `ActuatorExposureTest`: `GET /actuator/info`, `/actuator/env`, `/actuator/flyway`, `/actuator/beans` → 모두 404.
 - [ ] B3 `HealthDownTest`: 시험 전용 Postgres 컨테이너를 멈춘 뒤 `GET /actuator/health` → 503, 본문 `{"status":"DOWN"}`(DB 연결이 상태에 포함됨).
-- [ ] B4 `DbAccountsTest`(같은 초기화 컨테이너, JDBC 직접. 마이그레이션이 0개라 시험이 `app` 연결로 시험용 테이블 하나를 직접 만든다): `app`은 public에 테이블을 만들 수 있다. `dbhub_ro`는 `app`이 만든 그 테이블을 SELECT할 수 있지만(`FOR ROLE app` 기본 권한), `CREATE TABLE`과 `INSERT`는 거부된다.
+- [ ] B4 `DbAccountsTest`(같은 초기화 컨테이너, JDBC 직접. 마이그레이션이 0개라 시험이 `app` 연결로 시험용 테이블 하나를 직접 만든다): `app`은 public에 테이블을 만들 수 있다. `dbhub_ro`는 `app`이 만든 그 테이블을 SELECT할 수 있지만(`FOR ROLE app` 기본 권한), `CREATE TABLE`과 `INSERT`는 SQLState `42501`(권한 부족)이나 `25006`(읽기 전용 트랜잭션)으로 거부된다. `app`은 슈퍼유저·역할 생성·DB 생성 권한이 없다(`pg_roles`).
 - [ ] F1 `App.test.tsx`: `App`을 그리면 오류가 나지 않고, 화면에 글자가 없다(빈 화면). 서버 호출을 하지 않는다.
 
 사전 점검(TODO 1에서 한 번, smoke.sh 밖):
