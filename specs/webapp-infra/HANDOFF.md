@@ -7,7 +7,8 @@
 - #2 백엔드 뼈대(Spring Boot 4.2.0, Actuator health 상태만, Flyway 0개, Testcontainers 시험 B1~B4, Docker 래퍼) — 브랜치 `2-backend-skeleton` → PR #6(base `infra/webapp-infra`). CI 통과(러너에서도 Testcontainers 동작), reviewer 통과(필수 0)
 - PR #6은 사용자가 GitHub에서 병합했다(merge commit e9c1e3d, 2026-12-05).
 - #3 프론트엔드 빈 화면(Vite 8, React 19, TypeScript 6.0.3, Vitest 5, ESLint 10) — PR #7, 사용자가 병합(06b28da, 2026-12-05)
-- #4 compose로 세 층 잇기(web nginx → backend → db, `.env`, smoke S1~S8, DBHub 설정) — 브랜치 `4-compose`(통합 브랜치에서 땀)
+- #4 compose로 세 층 잇기(web nginx → backend → db, `.env`, smoke S1~S8, DBHub 설정) — PR #8, 사용자가 병합(96502ef, 2026-12-05). DBHub MCP `SELECT 1` 확인을 PR #8 댓글로 남김
+- #5 CI 캐시·wrapper 검증·Dependabot·문서 — 브랜치 `5-ci-docs`(통합 브랜치에서 땀)
 
 ## 브랜치·승인 방식 (사용자 결정, 2026-12-05)
 - main에서 통합 브랜치 `infra/webapp-infra`를 만들고, TODO마다 거기서 브랜치를 따서 PR도 통합 브랜치로 보낸다.
@@ -36,6 +37,11 @@
 | `docker compose up -d --build` | 기동됨(db healthy → backend → web). buildx 플러그인이 Docker Desktop 경로를 가리키는 깨진 링크여도 compose 빌드는 됨 | 2026-12-05 |
 | `scripts/smoke.sh` 1차 | S8 1건 실패: dbhub_ro CREATE가 `read-only transaction`(25006)으로 거부됐는데 스크립트가 `permission denied`만 인정. B4와 같은 기준으로 고침 | 2026-12-05 |
 | `scripts/smoke.sh` 2차 | S1~S8 모두 통과 | 2026-12-05 |
+| DBHub MCP `SELECT 1, current_user, …`(세션 재시작·승인 뒤) | `ok=1`, `dbhub_ro`, `app`, `read_only=on`. `CREATE TABLE`은 DBHub가 `READONLY_VIOLATION`으로 실행 전에 거부 | 2026-12-05 |
+| actionlint 1.7.7 (`ci.yml`, `deploy.yml`) | 오류 없음. 경고 1건: deploy.yml 상태 확인 단계의 안 쓰는 루프 변수 `i`(템플릿 그대로, local 프로필이라 돌지 않음) | 2026-12-05 |
+| `dependabot.yml` YAML 파싱 | 설계 8절 표와 같음(gradle·npm 3, docker·actions 2, monday) | 2026-12-05 |
+| CI 첫 실행(push, 482da17) | 통과. wrapper 검증 `621008af…` 일치. 캐시 없음 → 끝에 저장(gradle 282MB, npm 37MB) | 2026-12-05 |
+| `gh api …/vulnerability-alerts` / `…/automated-security-fixes` | 보안 알림 이미 켜짐(204), 보안 업데이트 꺼짐(`enabled:false`) — 켜기는 사용자 확인 뒤 | 2026-12-05 |
 | `.env`의 `DBHUB_DSN`으로 psql(TCP, 비밀번호 인증) | `dbhub_ro|1`. `flyway_schema_history` 소유자 app·0행, dbhub_ro가 읽힘(FOR ROLE 기본 권한 확인) | 2026-12-05 |
 | `sha256sum gradle-wrapper.jar` vs 공식 `gradle-9.9.3-wrapper.jar.sha256` | 일치 `621008af…3cdaf8` | 2026-12-05 |
 
@@ -59,7 +65,10 @@
 ## 남은 일
 - #4: 세션을 다시 시작해 dbhub MCP 승인 뒤 DBHub `SELECT 1` 확인(TODO 3 확인 항목). PR #8 → `infra/webapp-infra`(reviewer 필수 0)
 - PR #8 리뷰 선택 의견(미반영, 나중에 검토): nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(가드레일 표와 어긋남) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
-- #5 CI·Dependabot·문서(TODO 4, 선행 #2·#3, HITL: 보안 설정) — Gradle wrapper 검증 단계 포함
+- #5: 보안 업데이트 켜기(사용자 확인 뒤 `gh api -X PUT …/automated-security-fixes`), PR → `infra/webapp-infra`
+- `dependabot.yml`이 GitHub에서 오류 없이 읽히는지는 main 병합 뒤에만 확인할 수 있다(Dependabot은 기본 브랜치 설정만 읽음). 출시 체크리스트에 넣는다.
+- 제안(설계 변경): Dependabot `docker-compose` 생태계가 있다(GitHub 문서 확인). DESIGN 8절 "확인하지 못한 것"이 풀렸다. 넣으면 compose의 postgres 태그도 PR이 오지만 `TestDatabase.IMAGE`는 여전히 손으로 맞춰야 한다. 사용자 결정 필요
+- 통합 브랜치 → main PR, 출시 체크리스트, 운영 배포 /approve, h-retro(회고 후보)
 
 ## 회귀 기준선
 - `scripts/backend.sh ./gradlew check` (B1 health UP 상태만, B2 다른 Actuator 404, B3 DB 정지 시 DOWN 503, B4 계정 권한 4개) — 11개
