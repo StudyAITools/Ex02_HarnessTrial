@@ -8,7 +8,7 @@
 - PR #6은 사용자가 GitHub에서 병합했다(merge commit e9c1e3d, 2026-12-05).
 - #3 프론트엔드 빈 화면(Vite 8, React 19, TypeScript 6.0.3, Vitest 5, ESLint 10) — PR #7, 사용자가 병합(06b28da, 2026-12-05)
 - #4 compose로 세 층 잇기(web nginx → backend → db, `.env`, smoke S1~S8, DBHub 설정) — PR #8, 사용자가 병합(96502ef, 2026-12-05). DBHub MCP `SELECT 1` 확인을 PR #8 댓글로 남김
-- #5 CI 캐시·wrapper 검증·Dependabot(docker-compose 포함)·보안 업데이트·문서·B5 — 브랜치 `5-ci-docs` → PR #9(base `infra/webapp-infra`). CI 통과, 캐시 저장·복원 확인. 보안 알림·보안 업데이트 켜짐
+- #5 CI 캐시·wrapper 검증·Dependabot(docker-compose 포함)·보안 업데이트·문서·B5 — 브랜치 `5-ci-docs` → PR #9(base `infra/webapp-infra`). CI 통과, 캐시 저장·복원 확인. 보안 알림·보안 업데이트 켜짐. 사용자가 병합(8c5858b, 2026-12-05)
 
 ## 브랜치·승인 방식 (사용자 결정, 2026-12-05)
 - main에서 통합 브랜치 `infra/webapp-infra`를 만들고, TODO마다 거기서 브랜치를 따서 PR도 통합 브랜치로 보낸다.
@@ -44,6 +44,10 @@
 | `gh api …/vulnerability-alerts` / `…/automated-security-fixes` | 보안 알림 이미 켜짐(204), 보안 업데이트 꺼짐(`enabled:false`) | 2026-12-05 |
 | CI 두 번째 push 실행(c85a6fe) | 통과. Gradle·npm 캐시 복원 성공(1m13s, 첫 실행 1m45s). pull_request 실행은 캐시 미스(PR은 base 브랜치 캐시만 읽음) | 2026-12-05 |
 | CI 최신 실행(4b2c9d3, push·pull_request) | 둘 다 통과, 둘 다 캐시 복원(PR 실행은 첫 PR 실행이 저장한 PR 범위 캐시를 읽음). PR에 `.github/dependabot.yml` 검사(dependabot-api) 통과 — 설정 파일 검사는 PR에서 된다(앞서 "main 병합 뒤에만 확인 가능"이라 적은 것은 틀림) | 2026-12-05 |
+| 출시 전 검증(통합 브랜치 bf65a08): `scripts/backend.sh ./gradlew check --rerun-tasks` | 통과 12/12(B1 1, B2 5, B3 1, B4 4, B5 1), 실패 0 | 2026-12-05 |
+| 출시 전 검증: `scripts/frontend.sh npm run check` | 통과(시험 2/2) | 2026-12-05 |
+| 출시 전 검증: `docker compose up -d --build` → `scripts/smoke.sh` | S1~S8 모두 통과. 상태 확인 `200 {"status":"UP"}`, DBHub `SELECT 1` → `dbhub_ro` | 2026-12-05 |
+| `git status --porcelain --ignored` / `git ls-files .cache` | `!! .cache/`, 추적 파일 0개 | 2026-12-05 |
 | `gh api -X PUT …/automated-security-fixes`(사용자 승인 뒤) | `{"enabled":true}`. 보안 알림 204 | 2026-12-05 |
 | B5 `PostgresImageTagTest` Red(compose 태그를 임시로 17.13으로 바꿈, 되돌림) | 실패: AssertionFailedError(태그 불일치) | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check`(B5 추가 뒤) | 통과 12/12 | 2026-12-05 |
@@ -69,7 +73,7 @@
 9. `careful.py`의 `check_merge`가 `gh pr merge`·`gh api …/pulls/N/merge`를 대상(base) 브랜치를 보지 않고 운영 배포 승인 전에는 모두 막는다. 로컬 `git merge`는 현재 브랜치가 main일 때만 막는다. 그래서 통합 브랜치로의 PR 병합은 `gh`로는 막히고 로컬 merge로는 열려 있어 일관되지 않다. base가 main·master일 때만 막아야 한다.
 
 ## 남은 일
-- #5: PR #9(→ `infra/webapp-infra`) 리뷰 반영 뒤 CI 확인 → 사용자가 병합
+- 통합 브랜치 → main PR: 리뷰 → 출시 체크리스트(`specs/webapp-infra/RELEASE.md`) → 사용자 운영 배포 `/approve` → 병합 → main CI(deploy.yml test job) 확인
 - 출시 체크리스트(통합 브랜치 → main PR)에 넣을 확인:
   - Dependabot이 main에서 실제로 돈다(업데이트 PR은 기본 브랜치 설정으로만 열린다). Insights → Dependency graph → Dependabot. 설정 파일 검사는 PR #9의 `.github/dependabot.yml` 체크로 이미 통과했다
   - `deploy.yml` test job이 main push에서 처음 실제로 돈다(지금은 actionlint만 통과)
