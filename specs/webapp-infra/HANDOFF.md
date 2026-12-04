@@ -43,6 +43,7 @@
 | CI 첫 실행(push, 482da17) | 통과. wrapper 검증 `621008af…` 일치. 캐시 없음 → 끝에 저장(gradle 282MB, npm 37MB) | 2026-12-05 |
 | `gh api …/vulnerability-alerts` / `…/automated-security-fixes` | 보안 알림 이미 켜짐(204), 보안 업데이트 꺼짐(`enabled:false`) | 2026-12-05 |
 | CI 두 번째 push 실행(c85a6fe) | 통과. Gradle·npm 캐시 복원 성공(1m13s, 첫 실행 1m45s). pull_request 실행은 캐시 미스(PR은 base 브랜치 캐시만 읽음) | 2026-12-05 |
+| CI 최신 실행(4b2c9d3, push·pull_request) | 둘 다 통과, 둘 다 캐시 복원(PR 실행은 첫 PR 실행이 저장한 PR 범위 캐시를 읽음). PR에 `.github/dependabot.yml` 검사(dependabot-api) 통과 — 설정 파일 검사는 PR에서 된다(앞서 "main 병합 뒤에만 확인 가능"이라 적은 것은 틀림) | 2026-12-05 |
 | `gh api -X PUT …/automated-security-fixes`(사용자 승인 뒤) | `{"enabled":true}`. 보안 알림 204 | 2026-12-05 |
 | B5 `PostgresImageTagTest` Red(compose 태그를 임시로 17.13으로 바꿈, 되돌림) | 실패: AssertionFailedError(태그 불일치) | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check`(B5 추가 뒤) | 통과 12/12 | 2026-12-05 |
@@ -70,9 +71,8 @@
 ## 남은 일
 - #5: PR #9(→ `infra/webapp-infra`) 리뷰 반영 뒤 CI 확인 → 사용자가 병합
 - 출시 체크리스트(통합 브랜치 → main PR)에 넣을 확인:
-  - `dependabot.yml`이 GitHub에서 오류 없이 읽힌다(Dependabot은 기본 브랜치 설정만 읽어서 main 병합 뒤에만 확인 가능). Insights → Dependency graph → Dependabot
+  - Dependabot이 main에서 실제로 돈다(업데이트 PR은 기본 브랜치 설정으로만 열린다). Insights → Dependency graph → Dependabot. 설정 파일 검사는 PR #9의 `.github/dependabot.yml` 체크로 이미 통과했다
   - `deploy.yml` test job이 main push에서 처음 실제로 돈다(지금은 actionlint만 통과)
-  - Actions 캐시는 브랜치별이라, 통합 브랜치·main에 캐시가 생긴 뒤부터 PR 실행도 복원된다
 - 통합 브랜치 → main PR, 출시 체크리스트, 운영 배포 /approve, h-retro(회고 후보)
 - 나중에 검토할 리뷰 선택 의견(미반영):
   - PR #8: nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(README에는 있음) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
