@@ -14,7 +14,7 @@ import org.testcontainers.utility.MountableFile;
 final class TestDatabase {
 
   /** compose.yaml의 db 이미지와 같은 태그로 맞춘다. */
-  static final String IMAGE = "postgres:17-alpine";
+  static final String IMAGE = "postgres:17.12-alpine3.24";
 
   static final String DATABASE = "app";
   static final String APP_USER = "app";
