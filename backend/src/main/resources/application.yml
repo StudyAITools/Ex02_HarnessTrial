@@ -1,0 +1,31 @@
+# 접속 정보(spring.datasource.url·username·password)는 환경 변수로 받는다.
+# compose: SPRING_DATASOURCE_URL·SPRING_DATASOURCE_USERNAME·SPRING_DATASOURCE_PASSWORD (DESIGN 10절)
+spring:
+  application:
+    name: backend
+  datasource:
+    hikari:
+      # DB가 멈췄을 때 health가 오래 기다리지 않고 DOWN을 돌려주게 한다(밀리초, Hikari는 Duration 형식을 받지 않는다).
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      # 스키마는 Flyway 마이그레이션으로만 바꾼다. JPA는 엔티티와 맞는지만 검사한다.
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 웹으로 공개하는 Actuator는 health 하나뿐이다.
+        include: health
+  endpoint:
+    health:
+      # 응답은 상태(UP/DOWN)만. DB 검사는 상태에 들어가지만 세부 내용은 밖에 보이지 않는다.
+      show-details: never
+      show-components: never
+      # liveness·readiness 그룹이 켜져 있으면 응답에 "groups" 이름이 붙는다. 쿠버네티스를 쓰지 않으므로 끈다.
+      probes:
+        enabled: false
