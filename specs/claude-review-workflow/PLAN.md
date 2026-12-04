@@ -7,7 +7,8 @@
   - 인증은 `secrets.CLAUDE_CODE_OAUTH_TOKEN`(사용자가 넣어 둠)을 쓴다. Action은 커밋 SHA로 고정한다.
 - 확인할 테스트:
   - 지금 확인: actionlint 통과.
-  - 병합 뒤 확인: PR에 `@claude` 댓글을 달면 실행되고 댓글로 답한다. job 권한이 위 3개뿐이다. 코드 줄 댓글에서도 실행된다.
+  - 병합 전에 확인할 수 있는 것: 이 PR의 코드 줄 댓글에 `@claude`를 달면 실행되고 답한다. job 권한이 위 3개뿐이다.
+  - 병합 뒤 확인: 이슈 댓글과 PR 대화 댓글에서 `@claude`가 실행된다.
 
 ## 만들 파일
 .github/workflows/claude.yml
@@ -19,6 +20,6 @@
 - 호출 제한(기본값 그대로): 쓰기 권한이 있는 사람만 action을 부를 수 있다. 포크 PR에서는 건너뛴다(`allow_fork_prs` 기본 false). `allowed_non_write_users`는 쓰지 않는다. 공개 레포라 아무나 토큰 사용량을 쓰게 하지 않는다.
 
 ## 가정함
-- `issue_comment`·`pull_request_review_comment` 워크플로는 기본 브랜치(main)에 있는 파일로만 돈다. 그래서 실제 동작 확인은 main 병합 뒤에 한다.
-- Action 버전: claude-code-action 최신 릴리스, checkout은 레포가 이미 쓰는 v7.0.1 SHA를 쓴다. 최신 태그와 커밋 SHA는 구현 때 조회한다. plan 단계에서는 `gh api` 조회가 막혀 있다.
+- 실행되는 파일 위치(GitHub 문서 "Events that trigger workflows"로 확인, PR 리뷰에서 정정): `issue_comment`는 기본 브랜치(main)의 파일로 돈다. `pull_request_review_comment`는 PR 병합 ref(`refs/pull/N/merge`)의 파일로 돈다.
+- Action 버전(구현 때 확정): claude-code-action v1.0.294(`8691f69327002595490e21392d8cf8d0308763df`, 2026-12-05 기준 `v1`이 가리키는 커밋), checkout은 레포가 이미 쓰는 v7.0.1 SHA.
 - 시크릿 `CLAUDE_CODE_OAUTH_TOKEN`이 레포에 있다(사용자 말). 값과 존재 여부는 확인하지 않는다.

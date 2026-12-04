@@ -2,7 +2,8 @@
 # 코드는 바꾸지 못한다: github_token으로 job의 GITHUB_TOKEN을 넘겨 아래 permissions만 적용한다.
 #   (넘기지 않으면 action이 Claude GitHub App 토큰을 받아 쓰고, 그 권한은 App 설치 권한을 따른다)
 # 호출은 레포 쓰기 권한이 있는 사람만 된다(action 기본값). 포크 PR에서는 돌지 않는다(allow_fork_prs 기본 false).
-# 이 워크플로는 기본 브랜치(main)에 있는 파일로만 돈다(issue_comment·pull_request_review_comment 이벤트).
+# 이슈·PR 대화 댓글(issue_comment)은 기본 브랜치(main)에 있는 이 파일로 돈다.
+# PR 코드 줄 댓글(pull_request_review_comment)은 그 PR의 병합 ref(refs/pull/N/merge)에 있는 이 파일로 돈다.
 # 외부 Action은 커밋 SHA로 고정한다(버전 태그는 주석으로 남김).
 name: claude
 
