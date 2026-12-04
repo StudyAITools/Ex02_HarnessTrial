@@ -48,6 +48,9 @@
 | 출시 전 검증: `scripts/frontend.sh npm run check` | 통과(시험 2/2) | 2026-12-05 |
 | 출시 전 검증: `docker compose up -d --build` → `scripts/smoke.sh` | S1~S8 모두 통과. 상태 확인 `200 {"status":"UP"}`, DBHub `SELECT 1` → `dbhub_ro` | 2026-12-05 |
 | `git status --porcelain --ignored` / `git ls-files .cache` | `!! .cache/`, 추적 파일 0개 | 2026-12-05 |
+| Playwright CLI 0.1.25 `open http://localhost/` → snapshot·console | 제목 "Ex02 Harness Trial", `#root` = `<main></main>`, 콘솔 오류·경고 0 | 2026-12-05 |
+| PR #10 CI / reviewer(haiku, 민감 경로 없음) | CI push·pull_request 통과 / 필수 0 | 2026-12-05 |
+| `git log -p origin/main..HEAD` 비밀값 모양 검사, `.env` 커밋 이력 | 걸린 줄 없음 / 이력 없음 | 2026-12-05 |
 | `gh api -X PUT …/automated-security-fixes`(사용자 승인 뒤) | `{"enabled":true}`. 보안 알림 204 | 2026-12-05 |
 | B5 `PostgresImageTagTest` Red(compose 태그를 임시로 17.13으로 바꿈, 되돌림) | 실패: AssertionFailedError(태그 불일치) | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check`(B5 추가 뒤) | 통과 12/12 | 2026-12-05 |
@@ -80,6 +83,8 @@
 - 통합 브랜치 → main PR, 출시 체크리스트, 운영 배포 /approve, h-retro(회고 후보)
 - 나중에 검토할 리뷰 선택 의견(미반영):
   - PR #8: nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(README에는 있음) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
+  - PR #10(출시 PR, 필수 0): compose의 web 포트가 `0.0.0.0`에 열림(db는 127.0.0.1) → `127.0.0.1:${WEB_PORT:-80}:80` 검토(사람이 정함) / `scripts/frontend.sh`의 `npm ci`가 install 스크립트를 실행함(`--ignore-scripts` 검토) / DESIGN 가정함의 "Spring Boot 4.0.x"(실제 4.2.0) / CLAUDE.md 구조 지도 "B1~B4"(B5 추가됨) / `.claude/rules/*/testing.md`·`.harness/deploy.md`가 만들 파일 목록 밖(testing.md는 3-0에서, deploy.md는 h-finish가 만듦) / `gradle-wrapper.properties`에 `distributionSha256Sum` 없음 / INTENT "Docker만으로"와 smoke의 호스트 curl·DBHub의 호스트 npx(README·DESIGN에 예외 적음)
+  - h-review의 "확인한 흐름을 Playwright 시험 파일로 저장"은 하지 않았다: 만들 파일 목록 밖 파일과 새 의존성(`@playwright/test`)이 필요해서. 화면 기능이 생기는 첫 /feature 때 정한다
   - PR #9: deploy.yml의 `issues: write`를 deploy job으로 좁히기(템플릿 개선 후보) / ci.yml·deploy.yml 파서 사본 두 개(`::group::` 출력만 다름) / Gradle 캐시가 restore-keys로 커질 수 있음 / CLAUDE.md 구조 지도에 `.env.example`·`.mcp.json`·`.claude/` 없음 / `@SuppressWarnings("unused")`가 PMD 규칙을 실제로 끄는지 확인하지 않음
 
 ## 회귀 기준선
