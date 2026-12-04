@@ -57,10 +57,11 @@
 9. `careful.py`의 `check_merge`가 `gh pr merge`·`gh api …/pulls/N/merge`를 대상(base) 브랜치를 보지 않고 운영 배포 승인 전에는 모두 막는다. 로컬 `git merge`는 현재 브랜치가 main일 때만 막는다. 그래서 통합 브랜치로의 PR 병합은 `gh`로는 막히고 로컬 merge로는 열려 있어 일관되지 않다. base가 main·master일 때만 막아야 한다.
 
 ## 남은 일
-- #4: 세션을 다시 시작해 dbhub MCP 승인 뒤 DBHub `SELECT 1` 확인(TODO 3 확인 항목). PR → `infra/webapp-infra`
+- #4: 세션을 다시 시작해 dbhub MCP 승인 뒤 DBHub `SELECT 1` 확인(TODO 3 확인 항목). PR #8 → `infra/webapp-infra`(reviewer 필수 0)
+- PR #8 리뷰 선택 의견(미반영, 나중에 검토): nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(가드레일 표와 어긋남) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
 - #5 CI·Dependabot·문서(TODO 4, 선행 #2·#3, HITL: 보안 설정) — Gradle wrapper 검증 단계 포함
 
 ## 회귀 기준선
 - `scripts/backend.sh ./gradlew check` (B1 health UP 상태만, B2 다른 Actuator 404, B3 DB 정지 시 DOWN 503, B4 계정 권한 4개) — 11개
 - `scripts/frontend.sh npm run check` (F1 빈 화면·서버 호출 없음) — 2개
-- `docker compose up -d --build` 뒤 `scripts/smoke.sh` (S1~S8, S6은 db를 멈췄다 띄움) — 22개 확인
+- `docker compose up -d --build` 뒤 `scripts/smoke.sh` (S1~S8, S6은 db를 멈췄다 띄움) — 통과 확인 20개
