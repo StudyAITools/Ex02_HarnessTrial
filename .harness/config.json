@@ -1,30 +1,98 @@
 {
   "_comment": "앱 레포의 .harness/config.json 견본. 이 파일이 있는 레포에서만 하네스(h-router, 훅)가 동작한다. 값을 지우면 하네스 기본값을 쓴다(docs/harness-build.md 4-5).",
-  "project_type": null,
-  "question_limits": { "infra": 12, "tweak": 2 },
-  "check_tools": null,
-  "deploy_profile": null,
+  "project_type": "webapp",
+  "stack": {
+    "languages": [
+      "java",
+      "typescript"
+    ],
+    "frameworks": [
+      "spring-boot",
+      "spring-data-jpa",
+      "react",
+      "vite",
+      "nginx",
+      "postgresql"
+    ]
+  },
+  "question_limits": {
+    "infra": 12,
+    "tweak": 2
+  },
+  "check_tools": {
+    "java": {
+      "build": "gradle (kotlin dsl)",
+      "format": "spotless (google-java-format)",
+      "lint": "checkstyle",
+      "typecheck": "gradle compileJava",
+      "test": "junit5 + spring-boot-test + testcontainers"
+    },
+    "typescript": {
+      "build": "vite",
+      "format": "prettier",
+      "lint": "eslint",
+      "typecheck": "tsc --noEmit",
+      "test": "vitest + react-testing-library"
+    }
+  },
+  "deploy_profile": "local",
   "kanban_board": null,
   "test_fail_limit": 3,
   "pre_approval_bash_allow": [],
   "freeze": [],
-  "mcp_enabled": [],
+  "mcp_enabled": [
+    "context7",
+    "serena"
+  ],
   "mcp_always": [],
   "mcp_by_phase": {
     "plan": [],
-    "design": ["serena", "dbhub", "context7"],
-    "design_approved": ["serena", "context7"],
-    "implement": ["context7", "serena", "dbhub"],
-    "verify": ["dbhub", "playwright"],
-    "local_deployed": ["playwright", "dbhub"],
+    "design": [
+      "serena",
+      "dbhub",
+      "context7"
+    ],
+    "design_approved": [
+      "serena",
+      "context7"
+    ],
+    "implement": [
+      "context7",
+      "serena",
+      "dbhub"
+    ],
+    "verify": [
+      "dbhub",
+      "playwright"
+    ],
+    "local_deployed": [
+      "playwright",
+      "dbhub"
+    ],
     "pr_open": [],
-    "review": ["dbhub", "playwright"],
+    "review": [
+      "dbhub",
+      "playwright"
+    ],
     "merged": [],
-    "retro": ["notion"]
+    "retro": [
+      "notion"
+    ]
   },
-  "review_sensitive_paths": ["**/auth/**", "**/*auth*", "**/*login*", "**/*payment*", "**/*billing*",
-                             "**/migrations/**", "**/*migration*", "**/*.sql", "**/*security*", "**/*secret*",
-                             "**/*permission*", "**/*crypto*"],
+  "review_sensitive_paths": [
+    "**/auth/**",
+    "**/*auth*",
+    "**/*login*",
+    "**/*payment*",
+    "**/*billing*",
+    "**/migrations/**",
+    "**/*migration*",
+    "**/*.sql",
+    "**/*security*",
+    "**/*secret*",
+    "**/*permission*",
+    "**/*crypto*"
+  ],
   "learning_mode": false,
   "notion_notes": false
 }
