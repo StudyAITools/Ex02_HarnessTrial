@@ -8,7 +8,7 @@
 - PR #6은 사용자가 GitHub에서 병합했다(merge commit e9c1e3d, 2026-12-05).
 - #3 프론트엔드 빈 화면(Vite 8, React 19, TypeScript 6.0.3, Vitest 5, ESLint 10) — PR #7, 사용자가 병합(06b28da, 2026-12-05)
 - #4 compose로 세 층 잇기(web nginx → backend → db, `.env`, smoke S1~S8, DBHub 설정) — PR #8, 사용자가 병합(96502ef, 2026-12-05). DBHub MCP `SELECT 1` 확인을 PR #8 댓글로 남김
-- #5 CI 캐시·wrapper 검증·Dependabot·문서 — 브랜치 `5-ci-docs`(통합 브랜치에서 땀)
+- #5 CI 캐시·wrapper 검증·Dependabot(docker-compose 포함)·보안 업데이트·문서·B5 — 브랜치 `5-ci-docs` → PR #9(base `infra/webapp-infra`). CI 통과, 캐시 저장·복원 확인. 보안 알림·보안 업데이트 켜짐
 
 ## 브랜치·승인 방식 (사용자 결정, 2026-12-05)
 - main에서 통합 브랜치 `infra/webapp-infra`를 만들고, TODO마다 거기서 브랜치를 따서 PR도 통합 브랜치로 보낸다.
@@ -41,7 +41,11 @@
 | actionlint 1.7.7 (`ci.yml`, `deploy.yml`) | 오류 없음. 경고 1건: deploy.yml 상태 확인 단계의 안 쓰는 루프 변수 `i`(템플릿 그대로, local 프로필이라 돌지 않음) | 2026-12-05 |
 | `dependabot.yml` YAML 파싱 | 설계 8절 표와 같음(gradle·npm 3, docker·actions 2, monday) | 2026-12-05 |
 | CI 첫 실행(push, 482da17) | 통과. wrapper 검증 `621008af…` 일치. 캐시 없음 → 끝에 저장(gradle 282MB, npm 37MB) | 2026-12-05 |
-| `gh api …/vulnerability-alerts` / `…/automated-security-fixes` | 보안 알림 이미 켜짐(204), 보안 업데이트 꺼짐(`enabled:false`) — 켜기는 사용자 확인 뒤 | 2026-12-05 |
+| `gh api …/vulnerability-alerts` / `…/automated-security-fixes` | 보안 알림 이미 켜짐(204), 보안 업데이트 꺼짐(`enabled:false`) | 2026-12-05 |
+| CI 두 번째 push 실행(c85a6fe) | 통과. Gradle·npm 캐시 복원 성공(1m13s, 첫 실행 1m45s). pull_request 실행은 캐시 미스(PR은 base 브랜치 캐시만 읽음) | 2026-12-05 |
+| `gh api -X PUT …/automated-security-fixes`(사용자 승인 뒤) | `{"enabled":true}`. 보안 알림 204 | 2026-12-05 |
+| B5 `PostgresImageTagTest` Red(compose 태그를 임시로 17.13으로 바꿈, 되돌림) | 실패: AssertionFailedError(태그 불일치) | 2026-12-05 |
+| `scripts/backend.sh ./gradlew check`(B5 추가 뒤) | 통과 12/12 | 2026-12-05 |
 | `.env`의 `DBHUB_DSN`으로 psql(TCP, 비밀번호 인증) | `dbhub_ro|1`. `flyway_schema_history` 소유자 app·0행, dbhub_ro가 읽힘(FOR ROLE 기본 권한 확인) | 2026-12-05 |
 | `sha256sum gradle-wrapper.jar` vs 공식 `gradle-9.9.3-wrapper.jar.sha256` | 일치 `621008af…3cdaf8` | 2026-12-05 |
 
@@ -49,6 +53,7 @@
 - 환경 확인: WSL 안의 Docker Engine 27.4(Docker Desktop 아님), Compose v2.32, 소켓 gid 999, buildx 플러그인 없음(legacy builder 경고 → 래퍼가 빌드 출력을 실패 때만 보여 줌).
 - S0 통과: Testcontainers 소켓 공유 + `host-gateway` + `TESTCONTAINERS_HOST_OVERRIDE`가 이 WSL에서 동작한다(대안 B 불필요).
 - 설계와 다르게 한 것: 시험 DB 초기화 스크립트를 bind 대신 `withCopyFileToContainer`로 복사(DooD 경로 문제 없음). Spring Boot는 4.0.x가 아니라 최신 4.2.0.
+- 설계와 다르게 한 것(#5): CI Gradle 캐시를 `.cache/gradle` 전체가 아니라 `caches`·`wrapper`만 저장(daemon 로그 제외). Dependabot에 `docker-compose` 생태계 추가와 시험 B5(사용자 결정). 둘 다 DESIGN 6·8절·시험 명세에 반영함.
 - pre-commit 문제 두 가지(아래 회고 후보 3·4). jar 하나만 사용자 승인을 받아 `--no-verify`로 커밋했다.
 
 ## 하네스 회고 후보 (h-retro가 claude 레포에 올린다)
@@ -63,14 +68,17 @@
 9. `careful.py`의 `check_merge`가 `gh pr merge`·`gh api …/pulls/N/merge`를 대상(base) 브랜치를 보지 않고 운영 배포 승인 전에는 모두 막는다. 로컬 `git merge`는 현재 브랜치가 main일 때만 막는다. 그래서 통합 브랜치로의 PR 병합은 `gh`로는 막히고 로컬 merge로는 열려 있어 일관되지 않다. base가 main·master일 때만 막아야 한다.
 
 ## 남은 일
-- #4: 세션을 다시 시작해 dbhub MCP 승인 뒤 DBHub `SELECT 1` 확인(TODO 3 확인 항목). PR #8 → `infra/webapp-infra`(reviewer 필수 0)
-- PR #8 리뷰 선택 의견(미반영, 나중에 검토): nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(가드레일 표와 어긋남) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
-- #5: 보안 업데이트 켜기(사용자 확인 뒤 `gh api -X PUT …/automated-security-fixes`), PR → `infra/webapp-infra`
-- `dependabot.yml`이 GitHub에서 오류 없이 읽히는지는 main 병합 뒤에만 확인할 수 있다(Dependabot은 기본 브랜치 설정만 읽음). 출시 체크리스트에 넣는다.
-- 제안(설계 변경): Dependabot `docker-compose` 생태계가 있다(GitHub 문서 확인). DESIGN 8절 "확인하지 못한 것"이 풀렸다. 넣으면 compose의 postgres 태그도 PR이 오지만 `TestDatabase.IMAGE`는 여전히 손으로 맞춰야 한다. 사용자 결정 필요
+- #5: PR #9(→ `infra/webapp-infra`) 리뷰 반영 뒤 CI 확인 → 사용자가 병합
+- 출시 체크리스트(통합 브랜치 → main PR)에 넣을 확인:
+  - `dependabot.yml`이 GitHub에서 오류 없이 읽힌다(Dependabot은 기본 브랜치 설정만 읽어서 main 병합 뒤에만 확인 가능). Insights → Dependency graph → Dependabot
+  - `deploy.yml` test job이 main push에서 처음 실제로 돈다(지금은 actionlint만 통과)
+  - Actions 캐시는 브랜치별이라, 통합 브랜치·main에 캐시가 생긴 뒤부터 PR 실행도 복원된다
 - 통합 브랜치 → main PR, 출시 체크리스트, 운영 배포 /approve, h-retro(회고 후보)
+- 나중에 검토할 리뷰 선택 의견(미반영):
+  - PR #8: nginx `proxy_set_header` 세 줄과 compose `name:`이 DESIGN에 없음 / DESIGN 10절 이미지 태그를 `17.12-alpine3.24`로 갱신 / commands.md 빌드 절에 `docker compose build` 없음(README에는 있음) / smoke.sh S6 도중 Ctrl-C면 db가 멈춘 채 남음(`trap`으로 복구) / backend Dockerfile `bootJar -x test`의 `-x test` 불필요 / nginx가 `backend` 이름을 기동 때 한 번만 해석(backend만 재시작하면 502 가능) / S8은 유닉스 소켓 접속이라 비밀번호 인증은 DSN psql 수동 확인이 맡음
+  - PR #9: deploy.yml의 `issues: write`를 deploy job으로 좁히기(템플릿 개선 후보) / ci.yml·deploy.yml 파서 사본 두 개(`::group::` 출력만 다름) / Gradle 캐시가 restore-keys로 커질 수 있음 / CLAUDE.md 구조 지도에 `.env.example`·`.mcp.json`·`.claude/` 없음 / `@SuppressWarnings("unused")`가 PMD 규칙을 실제로 끄는지 확인하지 않음
 
 ## 회귀 기준선
-- `scripts/backend.sh ./gradlew check` (B1 health UP 상태만, B2 다른 Actuator 404, B3 DB 정지 시 DOWN 503, B4 계정 권한 4개) — 11개
+- `scripts/backend.sh ./gradlew check` (B1 health UP 상태만, B2 다른 Actuator 404, B3 DB 정지 시 DOWN 503, B4 계정 권한 4개, B5 시험 Postgres 태그 = compose 태그) — 12개
 - `scripts/frontend.sh npm run check` (F1 빈 화면·서버 호출 없음) — 2개
 - `docker compose up -d --build` 뒤 `scripts/smoke.sh` (S1~S8, S6은 db를 멈췄다 띄움) — 통과 확인 20개

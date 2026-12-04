@@ -38,8 +38,9 @@
 
 ## 버전 맞추기
 
-- **PostgreSQL 이미지 태그는 두 곳에 있다**: `compose.yaml`의 `db.image`와 시험 상수 `backend/src/test/java/dev/harnesstrial/TestDatabase.java`의 `IMAGE`. Dependabot이 compose 파일을 올리지 않으니, 올릴 때는 두 곳을 함께 바꾼다.
-- 그 밖의 의존성(Gradle·npm·Dockerfile 기본 이미지·GitHub Actions)은 Dependabot이 매주 월요일 생태계별로 묶어 PR을 연다. 자동 병합은 없다.
+- **PostgreSQL 이미지 태그는 두 곳에 있다**: `compose.yaml`의 `db.image`와 시험 상수 `backend/src/test/java/dev/harnesstrial/TestDatabase.java`의 `IMAGE`. Dependabot(`docker-compose`)은 compose.yaml만 올리므로, 그 PR에서 시험 상수도 같은 태그로 바꾼다. 맞추지 않으면 시험 B5(`PostgresImageTagTest`)가 실패한다.
+- 의존성(Gradle·npm·Dockerfile 기본 이미지·compose 이미지·GitHub Actions)은 Dependabot이 매주 월요일 생태계별로 묶어 PR을 연다(`.github/dependabot.yml`). 자동 병합은 없다. Dependabot은 기본 브랜치(main)의 설정만 읽으므로 main에 병합된 뒤부터 동작한다.
+- 취약점: Dependabot 보안 알림과 보안 업데이트가 레포 설정에서 켜져 있다. 보안 업데이트 PR도 같은 CI·리뷰·승인을 거친다.
 
 ## DBHub (개발 도구)
 

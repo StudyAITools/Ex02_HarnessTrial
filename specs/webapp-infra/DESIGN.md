@@ -78,7 +78,7 @@ flowchart LR
 
 | 대상 | 로컬 | CI |
 | --- | --- | --- |
-| Gradle 배포판·의존성 | `GRADLE_USER_HOME=$PWD/.cache/gradle`(레포 안, git 제외)로 지정해 컨테이너가 바뀌어도 남는다 | `actions/cache`(SHA 고정)로 `.cache/gradle`을 복원·저장한다. 키는 `gradle/libs.versions.toml`, `**/*.gradle.kts`, `gradle-wrapper.properties`의 해시 |
+| Gradle 배포판·의존성 | `GRADLE_USER_HOME=$PWD/.cache/gradle`(레포 안, git 제외)로 지정해 컨테이너가 바뀌어도 남는다 | `actions/cache`(SHA 고정)로 `.cache/gradle/caches`와 `.cache/gradle/wrapper`를 복원·저장한다(daemon 로그 등 나머지는 빼서 캐시를 줄인다. 구현 때 바꿈). 키는 `gradle/libs.versions.toml`, `**/*.gradle.kts`, `gradle-wrapper.properties`의 해시 |
 | npm 패키지 | `npm_config_cache=$PWD/.cache/npm`. `frontend/node_modules`는 레포 폴더에 그대로 남는다(git 제외) | `actions/cache`로 `.cache/npm`을 복원한다. 키는 `frontend/package-lock.json`의 해시. `node_modules`는 캐시하지 않고 `npm ci`로 새로 만든다 |
 | 홈 폴더(`HOME`) | `.cache/home` | 캐시하지 않는다 |
 | 시험 도구 이미지(toolchain 단계) | 로컬 Docker 빌드 캐시 | 매번 기본 이미지를 받는다(몇십 초). 느려지면 그때 buildx `type=gha` 캐시를 붙인다(지금은 넣지 않음) |
@@ -106,11 +106,12 @@ flowchart LR
 | `npm` | `/frontend` | `npm-all`: `patterns: ["*"]` | 3 |
 | `docker` | `/backend`, `/frontend` (`directories`) | `docker-all`: `patterns: ["*"]` | 2 |
 | `github-actions` | `/` | `actions-all`: `patterns: ["*"]` | 2 |
+| `docker-compose` | `/` (`compose.yaml`) | `compose-all`: `patterns: ["*"]` | 1 |
 
 - 모든 항목에 `schedule: {interval: weekly, day: monday, time: "09:00", timezone: "Asia/Seoul"}`을 쓴다.
 - 자동 병합은 켜지 않는다(auto-merge 워크플로를 만들지 않는다). Dependabot PR도 `ci.yml`(pull_request)을 거치고, 하네스 리뷰와 사람 `/approve` 뒤에만 main에 병합한다.
 - **취약점(보안 알림·보안 업데이트)**: `dependabot.yml`이 아니라 레포 설정에서 켠다. 켜는 곳은 Settings → Code security → "Dependabot alerts"와 "Dependabot security updates"다. 또는 레포 관리자가 `gh api -X PUT repos/StudyAITools/Ex02_HarnessTrial/vulnerability-alerts`와 `gh api -X PUT repos/StudyAITools/Ex02_HarnessTrial/automated-security-fixes`를 실행한다. 레포 설정을 바꾸는 일이라 TODO 4에서 사람 확인을 받은 뒤 한다. 보안 업데이트 PR에도 자동 병합은 없고 같은 CI·리뷰·승인을 거친다.
-- 확인하지 못한 것: compose 파일의 이미지(`postgres`)는 Dockerfile이 아니어서 `docker` 생태계가 보지 않을 수 있다. 그래서 compose와 Testcontainers의 Postgres 태그는 손으로 맞추고, README에 "Postgres 버전은 compose.yaml과 시험 상수 두 곳"이라고 적는다.
+- compose 이미지(구현 때 바꿈, 사용자 결정 2026-12-05): Dependabot에는 `docker-compose` 생태계가 따로 있다(GitHub 문서 확인). 그래서 위 표에 넣어 compose.yaml의 `postgres` 태그도 PR이 오게 한다. 시험 상수 `TestDatabase.IMAGE`는 Dependabot이 고치지 않으므로, 두 태그가 다르면 실패하는 시험 B5를 둔다. README에 "Postgres 버전은 compose.yaml과 시험 상수 두 곳"이라고 적는다.
 
 ### 9. CI (`.github/workflows/ci.yml`, `deploy.yml` test job)
 
@@ -243,6 +244,7 @@ README.md
 - [ ] B2 `ActuatorExposureTest`: `GET /actuator/info`, `/actuator/env`, `/actuator/flyway`, `/actuator/beans` → 모두 404.
 - [ ] B3 `HealthDownTest`: 시험 전용 Postgres 컨테이너를 멈춘 뒤 `GET /actuator/health` → 503, 본문 `{"status":"DOWN"}`(DB 연결이 상태에 포함됨).
 - [ ] B4 `DbAccountsTest`(같은 초기화 컨테이너, JDBC 직접. 마이그레이션이 0개라 시험이 `app` 연결로 시험용 테이블 하나를 직접 만든다): `app`은 public에 테이블을 만들 수 있다. `dbhub_ro`는 `app`이 만든 그 테이블을 SELECT할 수 있지만(`FOR ROLE app` 기본 권한), `CREATE TABLE`과 `INSERT`는 SQLState `42501`(권한 부족)이나 `25006`(읽기 전용 트랜잭션)으로 거부된다. `app`은 슈퍼유저·역할 생성·DB 생성 권한이 없다(`pg_roles`).
+- [ ] B5 `PostgresImageTagTest`(구현 때 더함, 사용자 결정): `TestDatabase.IMAGE`가 `compose.yaml`의 `postgres` 이미지 줄(정확히 한 줄)과 같다. Dependabot이 compose만 올리면 CI가 실패해 시험 상수를 맞추게 한다.
 - [ ] F1 `App.test.tsx`: `App`을 그리면 오류가 나지 않고, 화면에 글자가 없다(빈 화면). 서버 호출을 하지 않는다.
 
 사전 점검(TODO 1에서 한 번, smoke.sh 밖):
