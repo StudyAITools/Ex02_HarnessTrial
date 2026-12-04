@@ -42,7 +42,8 @@
   "freeze": [],
   "mcp_enabled": [
     "context7",
-    "serena"
+    "serena",
+    "dbhub"
   ],
   "mcp_always": [],
   "mcp_by_phase": {

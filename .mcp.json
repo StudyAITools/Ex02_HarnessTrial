@@ -23,6 +23,21 @@
         "MISE_UV_VERSION": "0.13.10",
         "SERENA_USAGE_REPORTING": "false"
       }
+    },
+    "dbhub": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bytebase/dbhub@2.1.0",
+        "--transport",
+        "stdio",
+        "--config",
+        ".harness/dbhub.toml"
+      ],
+      "env": {
+        "npm_config_ignore_scripts": "true"
+      }
     }
   }
 }

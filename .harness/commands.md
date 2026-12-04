@@ -30,3 +30,17 @@ CI(`ci.yml`·`deploy.yml`)와 하네스 훅은 제목에 "테스트"가 든 절�
 `scripts/backend.sh ./gradlew bootJar`
 
 `scripts/frontend.sh npm run build`
+
+## 실행
+
+`.env.example`을 `.env`로 복사해 비밀번호를 채운 뒤 실행한다. 주소는 `http://localhost:${WEB_PORT}`(기본 80).
+
+`docker compose up -d --build`
+
+`docker compose down`
+
+## 기동 점검
+
+compose를 띄운 뒤 실행한다. S6은 db를 잠깐 멈췄다가 다시 띄운다.
+
+`scripts/smoke.sh`
