@@ -23,14 +23,14 @@
     "java": {
       "build": "gradle (kotlin dsl)",
       "format": "spotless (google-java-format)",
-      "lint": "checkstyle",
-      "typecheck": "gradle compileJava",
+      "lint": "checkstyle + pmd (unused code)",
+      "typecheck": "gradle compileJava compileTestJava",
       "test": "junit5 + spring-boot-test + testcontainers"
     },
     "typescript": {
       "build": "vite",
       "format": "prettier",
-      "lint": "eslint",
+      "lint": "eslint (no-unused-vars)",
       "typecheck": "tsc -b",
       "test": "vitest + react-testing-library"
     }
