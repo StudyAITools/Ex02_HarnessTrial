@@ -7,10 +7,15 @@ CI(`ci.yml`·`deploy.yml`)와 하네스 훅은 제목에 "테스트"가 든 절�
 
 `scripts/backend.sh ./gradlew check`
 
+`scripts/frontend.sh npm run check`
+
 ## 커밋 전 검사
 
 - 타입: `scripts/backend.sh ./gradlew compileJava compileTestJava`
 - 포맷·린트·안 쓰는 코드: `scripts/backend.sh ./gradlew spotlessCheck checkstyleMain checkstyleTest pmdMain pmdTest`
+- 프론트엔드 타입: `scripts/frontend.sh npm run typecheck`
+- 프론트엔드 린트·안 쓰는 코드: `scripts/frontend.sh npm run lint`
+- 프론트엔드 포맷: `scripts/frontend.sh npm run format:check`
 
 ## 포맷 고치기
 
@@ -18,6 +23,10 @@ CI(`ci.yml`·`deploy.yml`)와 하네스 훅은 제목에 "테스트"가 든 절�
 
 `scripts/backend.sh ./gradlew spotlessApply`
 
+`scripts/frontend.sh npm run format`
+
 ## 빌드
 
 `scripts/backend.sh ./gradlew bootJar`
+
+`scripts/frontend.sh npm run build`
