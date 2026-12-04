@@ -116,6 +116,7 @@ flowchart LR
 - **파서 기준**: `ci.yml`·`deploy.yml`과 하네스 훅(`record_test.py`)은 commands.md에서 제목 줄(`#`)에 `테스트` 또는 `test`가 든 절의 코드만 시험 명령으로 읽는다. 그래서 commands.md의 시험 절 제목은 **`## 테스트`**로 하고, 다른 절 제목에는 이 두 낱말을 쓰지 않는다.
 - 이 파서는 `#`으로 시작하는 줄을 모두 제목으로 본다. 코드 블록 안의 셸 주석(`# ...`)도 제목으로 잡혀 절이 끊긴다. 그래서 commands.md의 코드 블록과 명령 줄에는 `#` 주석을 쓰지 않는다.
 - `## 테스트` 절의 명령은 `scripts/backend.sh ./gradlew check`와 `scripts/frontend.sh npm run check` 두 줄이다. 그래서 CI에서 포맷·린트·안 쓰는 코드·타입·시험이 모두 돈다.
+- Gradle wrapper 검증: `ci.yml`·`deploy.yml`의 시험 단계 앞에 `gradle/actions/wrapper-validation`(SHA 고정)을 넣어 `backend/gradle/wrapper/gradle-wrapper.jar`가 Gradle 공식 체크섬과 맞는지 확인한다. 처음 커밋한 jar는 2026-12-05에 `gradle-9.9.3-wrapper.jar.sha256`과 손으로 대조했다(일치).
 - `deploy.yml`의 test job에는 "명령이 없으면 실패" 검사가 없어서, 명령을 읽지 못하면 조용히 통과한다. `ci.yml`과 같은 검사를 넣는다.
 - 러너 사용자의 uid·gid로 컨테이너를 실행하므로 캐시 경로 권한이 맞는다.
 
