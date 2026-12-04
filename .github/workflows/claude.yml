@@ -1,0 +1,35 @@
+# PR·이슈 댓글에서 @claude를 부르면 리뷰·답변을 댓글로 단다(specs/claude-review-workflow/PLAN.md).
+# 코드는 바꾸지 못한다: github_token으로 job의 GITHUB_TOKEN을 넘겨 아래 permissions만 적용한다.
+#   (넘기지 않으면 action이 Claude GitHub App 토큰을 받아 쓰고, 그 권한은 App 설치 권한을 따른다)
+# 호출은 레포 쓰기 권한이 있는 사람만 된다(action 기본값). 포크 PR에서는 돌지 않는다(allow_fork_prs 기본 false).
+# 이슈·PR 대화 댓글(issue_comment)은 기본 브랜치(main)에 있는 이 파일로 돈다.
+# PR 코드 줄 댓글(pull_request_review_comment)은 그 PR의 병합 ref(refs/pull/N/merge)에 있는 이 파일로 돈다.
+# 외부 Action은 커밋 SHA로 고정한다(버전 태그는 주석으로 남김).
+name: claude
+
+on:
+  # 이슈 댓글과 PR 대화 댓글
+  issue_comment:
+    types: [created]
+  # PR 코드 줄 댓글
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  claude:
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
