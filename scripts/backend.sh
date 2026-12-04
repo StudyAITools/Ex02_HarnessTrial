@@ -2,7 +2,8 @@
 # 호스트에 JDK 없이 backend/ 명령을 Docker 안에서 실행한다(DESIGN 4·5·6절).
 #   예) scripts/backend.sh ./gradlew check
 # - backend/Dockerfile의 toolchain 단계 이미지를 쓴다(태그는 Dockerfile 한 곳).
-# - 레포를 호스트와 같은 경로로 연결한다. Testcontainers가 넘기는 bind 경로를 호스트 Docker가 그대로 해석한다.
+# - 레포를 호스트와 같은 경로로 연결한다. 시험 DB 초기화 스크립트는 복사(withCopyFileToContainer)로 넘기므로
+#   지금은 필수가 아니지만, 이후 시험이 bind 마운트를 쓰더라도 호스트 Docker가 같은 경로로 해석하게 둔다.
 # - Docker 소켓을 연결해 Testcontainers가 호스트 Docker에 형제 컨테이너를 띄운다.
 # - 호스트 uid·gid로 실행해 산출물이 root 소유가 되지 않게 하고, 캐시는 레포 안 .cache/에 둔다(git 제외).
 set -euo pipefail
