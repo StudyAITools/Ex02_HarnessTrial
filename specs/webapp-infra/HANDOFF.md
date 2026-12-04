@@ -24,7 +24,8 @@
 | `scripts/backend.sh ./gradlew check --rerun-tasks` | 통과 10/10 + Spotless·Checkstyle·PMD | 2026-12-04, 12-05(스크립트 변수 이름 변경 뒤) |
 | CI(PR #6, push·pull_request) | 통과 — 러너에서 `Task :test` 실행, `BUILD SUCCESSFUL` | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check` (리뷰 반영: B4 SQLState·NOSUPERUSER 시험 추가) | 통과 11/11 | 2026-12-05 |
-| `scripts/frontend.sh npm run check` (구현 전) | 실패 — `tsc -b`: `./App` 없음, vitest도 1 file failed (Red) | 2026-12-05 |
+| `scripts/frontend.sh npm run check` (구현 전) | 실패 — `tsc -b`: `./App` 없음, vitest도 1 file failed (Red). 단 모듈이 없어 실패한 것이지 F1 어설션이 실패한 것은 아니다(리뷰 지적) | 2026-12-05 |
+| PR #7 리뷰 반영: `eslint-plugin-react-refresh` 제거(설계에 없음), config `check_tools.typescript.typecheck` → `tsc -b` | `scripts/frontend.sh npm run check` 통과 | 2026-12-05 |
 | `scripts/frontend.sh npm run check` | Prettier가 `tsconfig.json` 형식 지적 → `npm run format` 뒤 통과(typecheck·lint·format·시험 2/2) | 2026-12-05 |
 | 안 쓰는 코드 검사 확인(임시 코드, 되돌림) | TS: `tsc -b` TS6133·ESLint no-unused-vars 모두 잡음. Java PMD: private 메서드·필드·지역 변수 모두 잡음. 단 이름이 `unused…`면 PMD가 건너뛰고, 어노테이션 붙은 클래스(`@SpringBootApplication`)의 private 필드는 보고하지 않음 | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check` (회귀) | 통과 | 2026-12-05 |
