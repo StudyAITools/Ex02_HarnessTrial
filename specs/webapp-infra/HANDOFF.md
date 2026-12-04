@@ -5,12 +5,14 @@
 
 ## 끝낸 것
 - #2 백엔드 뼈대(Spring Boot 4.2.0, Actuator health 상태만, Flyway 0개, Testcontainers 시험 B1~B4, Docker 래퍼) — 브랜치 `2-backend-skeleton` → PR #6(base `infra/webapp-infra`). CI 통과(러너에서도 Testcontainers 동작), reviewer 통과(필수 0)
+- PR #6은 사용자가 GitHub에서 병합했다(merge commit e9c1e3d, 2026-12-05).
+- #3 프론트엔드 빈 화면(Vite 8, React 19, TypeScript 6.0.3, Vitest 5, ESLint 10) — 브랜치 `3-frontend-skeleton`(통합 브랜치에서 땀)
 
 ## 브랜치·승인 방식 (사용자 결정, 2026-12-05)
 - main에서 통합 브랜치 `infra/webapp-infra`를 만들고, TODO마다 거기서 브랜치를 따서 PR도 통합 브랜치로 보낸다.
 - 하위 PR마다 CI와 리뷰는 거치고, 운영 배포 승인은 받지 않는다.
 - 모든 TODO가 끝나면 통합 브랜치 → main PR 하나로 출시 체크리스트와 운영 배포 승인을 한 번만 받는다.
-- `careful.py`는 `gh pr merge`를 대상 브랜치와 상관없이 막는다. 하위 PR 병합 방법은 사용자에게 확인한다.
+- `careful.py`는 `gh pr merge`를 대상 브랜치와 상관없이 막는다. **하위 PR은 병합할 차례가 되면 링크를 주고 멈춘다. 사용자가 GitHub에서 병합한다**(로컬 merge로 대신하지 않는다).
 - 기본 브랜치가 아닌 곳으로 병합된 PR의 `Closes #N`은 이슈를 닫지 않는다. 하위 이슈는 main 병합 때 닫히거나 손으로 닫는다.
 
 ## 실제로 실행한 검사와 결과
@@ -22,6 +24,10 @@
 | `scripts/backend.sh ./gradlew check --rerun-tasks` | 통과 10/10 + Spotless·Checkstyle·PMD | 2026-12-04, 12-05(스크립트 변수 이름 변경 뒤) |
 | CI(PR #6, push·pull_request) | 통과 — 러너에서 `Task :test` 실행, `BUILD SUCCESSFUL` | 2026-12-05 |
 | `scripts/backend.sh ./gradlew check` (리뷰 반영: B4 SQLState·NOSUPERUSER 시험 추가) | 통과 11/11 | 2026-12-05 |
+| `scripts/frontend.sh npm run check` (구현 전) | 실패 — `tsc -b`: `./App` 없음, vitest도 1 file failed (Red) | 2026-12-05 |
+| `scripts/frontend.sh npm run check` | Prettier가 `tsconfig.json` 형식 지적 → `npm run format` 뒤 통과(typecheck·lint·format·시험 2/2) | 2026-12-05 |
+| 안 쓰는 코드 검사 확인(임시 코드, 되돌림) | TS: `tsc -b` TS6133·ESLint no-unused-vars 모두 잡음. Java PMD: private 메서드·필드·지역 변수 모두 잡음. 단 이름이 `unused…`면 PMD가 건너뛰고, 어노테이션 붙은 클래스(`@SpringBootApplication`)의 private 필드는 보고하지 않음 | 2026-12-05 |
+| `scripts/backend.sh ./gradlew check` (회귀) | 통과 | 2026-12-05 |
 | `sha256sum gradle-wrapper.jar` vs 공식 `gradle-9.9.3-wrapper.jar.sha256` | 일치 `621008af…3cdaf8` | 2026-12-05 |
 
 ## 실패와 원인
@@ -42,9 +48,9 @@
 9. `careful.py`의 `check_merge`가 `gh pr merge`·`gh api …/pulls/N/merge`를 대상(base) 브랜치를 보지 않고 운영 배포 승인 전에는 모두 막는다. 로컬 `git merge`는 현재 브랜치가 main일 때만 막는다. 그래서 통합 브랜치로의 PR 병합은 `gh`로는 막히고 로컬 merge로는 열려 있어 일관되지 않다. base가 main·master일 때만 막아야 한다.
 
 ## 남은 일
-- #3 프론트엔드 뼈대(TODO 2, 선행 없음, AFK)
 - #4 compose로 세 층 잇기(TODO 3, 선행 #2·#3, HITL: `.env` 작성·세션 재시작)
 - #5 CI·Dependabot·문서(TODO 4, 선행 #2·#3, HITL: 보안 설정) — Gradle wrapper 검증 단계 포함
 
 ## 회귀 기준선
 - `scripts/backend.sh ./gradlew check` (B1 health UP 상태만, B2 다른 Actuator 404, B3 DB 정지 시 DOWN 503, B4 계정 권한 4개) — 11개
+- `scripts/frontend.sh npm run check` (F1 빈 화면·서버 호출 없음) — 2개
