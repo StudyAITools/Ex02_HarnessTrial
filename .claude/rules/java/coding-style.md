@@ -10,10 +10,13 @@ common/coding-style.md를 확장한다.
 
 ## 도구
 
-- 빌드: Gradle(Kotlin DSL). 명령은 `.harness/commands.md`를 따른다.
+- 빌드: Gradle(Kotlin DSL). 명령은 `.harness/commands.md`를 따른다. 호스트에 JDK가 없으면 `scripts/backend.sh ./gradlew <작업>`으로 Docker 안에서 실행한다.
 - 포맷: Spotless + google-java-format. 손으로 정렬하지 않고 `spotlessApply`에 맡긴다.
-- 린트: Checkstyle. 경고를 끄려면 이유를 주석으로 남긴다.
-- 타입 검사: `compileJava` 컴파일이 통과해야 한다.
+- 린트: Checkstyle(`UnusedImports` 포함). 경고를 끄려면 이유를 주석으로 남긴다.
+- 안 쓰는 코드: PMD `UnusedPrivateMethod`·`UnusedPrivateField`·`UnusedLocalVariable`·`UnusedFormalParameter`(`pmdMain`·`pmdTest`). 일부러 남길 때는 `@SuppressWarnings("unused")`와 이유 주석을 쓴다.
+  - PMD 한계(2026-12-05 임시 코드로 확인): 이름이 `unused`로 시작하는 메서드·필드·변수는 일부러 남긴 것으로 보고 건너뛴다. `@SpringBootApplication`이 붙은 클래스의 private 필드는 보고하지 않았다(프레임워크 어노테이션이 붙은 클래스는 건너뛰는 것으로 보인다). 그래서 이런 곳은 리뷰에서 직접 본다.
+- 타입 검사: `compileJava compileTestJava` 컴파일이 통과해야 한다.
+- 묶음: `./gradlew check` = 포맷·Checkstyle·PMD·시험.
 
 ## 관례
 
