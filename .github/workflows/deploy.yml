@@ -26,15 +26,36 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # 언어 준비 단계는 ci.yml과 같게 채운다.
+      # 언어 준비는 없다(ci.yml과 같음: 명령이 Docker 안에서 돈다). wrapper 검증과 캐시 두 개도 ci.yml과 같다.
+      - name: Gradle wrapper 검증
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Gradle 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/gradle/caches
+            .cache/gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('backend/gradle/libs.versions.toml', 'backend/**/*.gradle.kts', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: npm 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
       - name: commands.md의 시험 명령 실행
         shell: bash
         run: |
           python3 - <<'EOF'
           import re, subprocess, sys
           from pathlib import Path
+          path = Path(".harness/commands.md")
+          if not path.exists():
+              sys.exit("::error::.harness/commands.md가 없다. /infra 끝에 만든다(D47).")
           commands, inside, block = [], False, False
-          for line in Path(".harness/commands.md").read_text(encoding="utf-8").splitlines():
+          for line in path.read_text(encoding="utf-8").splitlines():
               if line.startswith("#"):
                   inside = re.search(r"테스트|test", line, re.I) is not None
                   continue
@@ -47,6 +68,9 @@ jobs:
                   commands.append(line.strip())
               else:
                   commands += [c.strip() for c in re.findall(r"`([^`]+)`", line) if c.strip()]
+          # 명령을 하나도 읽지 못하면 조용히 통과하지 않고 실패한다(ci.yml과 같은 검사).
+          if not commands:
+              sys.exit("::error::commands.md에 시험 명령이 없다.")
           for command in commands:
               if subprocess.run(command, shell=True).returncode != 0:
                   sys.exit(f"::error::시험 실패: {command}")

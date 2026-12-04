@@ -1,0 +1,49 @@
+# 로컬 실행: web(Nginx + React) → backend(Spring Boot) → db(PostgreSQL) (DESIGN 10절)
+# 비밀값은 .env에서 읽는다(.env.example 참고, .env는 커밋하지 않는다).
+# 호스트에 여는 포트는 web과 DBHub용 db(127.0.0.1에만) 둘뿐이다. backend 8080은 열지 않는다.
+name: ex02-harness-trial
+
+services:
+  db:
+    # 시험 상수 TestDatabase.IMAGE와 같은 태그로 맞춘다.
+    image: postgres:17.12-alpine3.24
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 비어 있다(.env에 넣는다)}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD가 비어 있다(.env에 넣는다)}
+      DBHUB_RO_PASSWORD: ${DBHUB_RO_PASSWORD:?DBHUB_RO_PASSWORD가 비어 있다(.env에 넣는다)}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/app
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD가 비어 있다(.env에 넣는다)}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      target: runtime
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  db-data:

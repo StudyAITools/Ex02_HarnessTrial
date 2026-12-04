@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- 안 쓰는 코드만 잡는다(DESIGN 7절). 일부러 남길 때는 @SuppressWarnings("unused")와 이유 주석을 쓴다. -->
+<ruleset name="unused-code"
+    xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>안 쓰는 private 메서드·필드, 지역 변수, 매개변수</description>
+  <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
+  <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
+  <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+  <rule ref="category/java/bestpractices.xml/UnusedFormalParameter"/>
+</ruleset>

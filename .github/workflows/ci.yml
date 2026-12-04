@@ -1,6 +1,6 @@
-# 앱 레포 CI 견본 → .github/workflows/ci.yml 로 복사한다.
 # 기능 브랜치 push와 PR마다 .harness/commands.md의 "테스트" 명령을 돌린다(D47: 모든 검증은 이 파일의 명령을 쓴다).
-# 언어 준비 단계는 /infra 기획에서 고른 언어로 채운다(아래 "언어 준비" 주석).
+# 언어 준비(setup-java·setup-node)는 넣지 않는다. 명령이 scripts/backend.sh·frontend.sh로 Docker 안에서 돈다(DESIGN 4·9절).
+# 의존성은 레포 안 .cache/에 쌓이고, 로컬과 같은 경로를 actions/cache로 복원·저장한다(DESIGN 6절).
 # 외부 Action은 커밋 SHA로 고정한다(버전 태그는 주석으로 남김).
 name: ci
 
@@ -19,10 +19,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # 언어 준비: /infra에서 정한 언어에 맞게 하나를 켠다. 예) Python
-      # - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-      #   with:
-      #     python-version: "3.12"
+      # gradle-wrapper.jar가 Gradle 공식 체크섬과 맞는지 확인한다(바뀐 jar로 임의 코드가 도는 것을 막음).
+      - name: Gradle wrapper 검증
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # Gradle 배포판·의존성. daemon 로그는 캐시하지 않는다.
+      - name: Gradle 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/gradle/caches
+            .cache/gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('backend/gradle/libs.versions.toml', 'backend/**/*.gradle.kts', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # npm 패키지 캐시만 둔다. node_modules는 캐시하지 않고 scripts/frontend.sh가 npm ci로 새로 만든다.
+      - name: npm 캐시
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
 
       - name: commands.md의 시험 명령 실행
         shell: bash

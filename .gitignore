@@ -7,3 +7,10 @@
 .serena/
 .playwright-cli/
 __pycache__/
+
+# Docker 안 빌드·시험 캐시와 산출물 (DESIGN 6·11절)
+.cache/
+backend/build/
+backend/.gradle/
+frontend/node_modules/
+frontend/dist/
