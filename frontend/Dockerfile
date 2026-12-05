@@ -11,7 +11,7 @@ COPY . .
 RUN npm run build
 
 # runtime: compose의 web 서비스. React 정적 파일을 내주고 상태 확인 주소 하나만 백엔드로 보낸다.
-FROM nginx:1.30.8-alpine3.24 AS runtime
+FROM nginx:1.31-alpine3.24 AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /workspace/dist /usr/share/nginx/html
 EXPOSE 80
