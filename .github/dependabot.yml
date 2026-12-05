@@ -8,7 +8,9 @@
 # 런타임·DB의 메이저 업그레이드(Java LTS, PostgreSQL 데이터 볼륨 등)는 계획을 세워 사람이 따로 한다.
 # - ignore가 아니라 allow를 쓴다: allow의 update-types는 버전 업데이트에만 적용되고 보안 업데이트는 항상 만들어진다(GitHub 문서).
 #   ignore는 보안 업데이트에도 적용될 수 있어, 메이저에서만 고쳐진 취약점의 보안 PR까지 막을 수 있다.
-# - dependency-type: direct는 allow가 없을 때의 기본 대상(매니페스트에 명시된 의존성)과 같다. 범위는 그대로 두고 메이저만 뺀다.
+# - dependency-type: direct는 매니페스트에 명시된 의존성이다(문서의 기본 대상). dependabot-core는 requirements가 있는
+#   의존성을 direct로 보고, docker·github-actions 파서도 매니페스트의 이미지·액션마다 requirements를 채운다.
+#   그래서 대상 범위는 그대로 두고 메이저만 뺀다. 보안 업데이트 작업에는 allow의 update-types가 적용되지 않는다.
 version: 2
 
 updates:

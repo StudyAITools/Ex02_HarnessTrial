@@ -4,7 +4,7 @@
 - 바꿀 내용: 다섯 생태계 모두에 `allow: [{dependency-type: direct, update-types: [semver-minor, semver-patch]}]`를 넣는다(구현 때 `dependency-name: "*"` 대신 `dependency-type: direct`로 정함, 아래 "구현 때 확인한 것"). 그러면 메이저 버전 업데이트 PR은 열리지 않고, 보안 업데이트는 그대로 받는다(아래 결정 B, 사용자 결정 2026-12-05).
 - 확인할 테스트:
   - 지금 확인: YAML 파싱, 그리고 PR의 Dependabot 설정 검사 체크(`.github/dependabot.yml`) 통과.
-  - 병합 뒤 확인: Dependabot 다음 실행(월요일 09:00, 또는 Insights → Dependency graph → Dependabot → Check for updates)에서 메이저 PR이 다시 열리지 않는다.
+  - 병합 뒤 확인: Dependabot 다음 실행(월요일 09:00, 또는 Insights → Dependency graph → Dependabot → Check for updates)에서 메이저 PR이 다시 열리지 않는다. docker·github-actions·docker-compose에서도 마이너·패치 PR은 계속 열린다(예: #12를 닫은 뒤 nginx 1.31 PR).
 
 ## 만들 파일
 .github/dependabot.yml
@@ -23,6 +23,10 @@ GitHub 문서(2026-12-05 확인)에 따르면 두 방식은 보안 업데이트�
 ## 구현 때 확인한 것
 - options reference `allow` 절: allow가 없을 때 기본은 "All dependencies explicitly defined in a manifest are kept up to date by version updates." controlling-dependencies-updated 문서는 이것을 `direct` 의존성이라고 부른다.
 - `dependency-name: "*"`만 주면 범위가 그대로인지는 문서에 없다. 그래서 기본 대상과 같은 `dependency-type: direct`를 쓰고 `update-types`로 메이저만 뺐다. 문서: "You can combine `update-types` with `dependency-name` or `dependency-type`."
+
+- PR 리뷰에서 "docker·github-actions·docker-compose에서 direct가 아무것도 매칭하지 않아 업데이트가 모두 멈출 수 있다"는 위험이 나왔다. dependabot-core 소스(main f2e4dcc, 2026-12-04)로 확인했다.
+  - `updater/lib/dependabot/job.rb`: `when "direct" then dependency.requirements.any?`. allow의 update-types는 `ignored_versions_from_allowed_update_types`에서 무시 범위로 바뀌는데, `return [] if security_updates_only?`라서 보안 업데이트에는 적용되지 않는다.
+  - docker 공통 파서(`docker/lib/dependabot/shared/shared_file_parser.rb` `build_dependency`)와 github-actions 파서는 의존성마다 `requirements`를 채운다. docker-compose 파서는 파일을 찾지 못해 직접 보지 못했다(docker 공통 파서를 쓴다고 본다). 그래서 병합 뒤 실제 실행으로 확인한다.
 
 ## 열린 PR #11·#12·#13 (병합 뒤 닫을 이유)
 - #11 postgres 17.12 → 19.0 (docker-compose): 메이저 버전 업데이트다. 이 설정으로 다시 열리지 않는다. 메이저 업그레이드는 데이터 볼륨이 호환되지 않아, 마이그레이션 계획과 함께 따로 해야 한다. B5 시험이 의도대로 CI를 실패시켰다.
